@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { selectProfiles, indexTimeSeries, resolveRange, computeStats, perModelTotals } from "@/lib/analytics-stats";
-import { localToday, addDays } from "@/components/date-range-picker";
+import { DateRangePicker, type DateRange, localToday, addDays } from "@/components/date-range-picker";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // This page renders nothing it has not been handed by lib/analytics-stats —
@@ -21,11 +22,9 @@ type Props = {
   minDate: string;
 };
 
-const RANGES = [
-  { key: "yesterday", label: "Yesterday", days: 0 },
-  { key: "7d", label: "7 Days", days: 6 },
-  { key: "30d", label: "30 Days", days: 29 },
-] as const;
+// The sidebar's active-item gradient, used as a text fill so the headline
+// numbers carry the same gold as the navigation instead of a flat swatch.
+const GOLD_TEXT = "bg-gold-gradient bg-clip-text text-transparent";
 
 function formatNumber(n: number) {
   return new Intl.NumberFormat("en-US").format(Math.round(n || 0));
@@ -41,6 +40,7 @@ function formatCompact(n: number) {
 export function SimpleOverviewClient({
   profiles, snapshots: snapshotsInitial, conversions: conversionsInitial,
   ofStats: ofStatsInitial, models, tags, reelDailyDeltas: reelDailyDeltasInitial,
+  minDate: minDateProp,
 }: Props) {
   // Same two-stage load as Analytics: the server sends a short recent window so
   // the page paints immediately, the full history arrives in the background.
@@ -49,7 +49,6 @@ export function SimpleOverviewClient({
   const [ofStats, setOfStats] = useState(ofStatsInitial);
   const [reelDailyDeltas, setReelDailyDeltas] = useState(reelDailyDeltasInitial);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [rangeKey, setRangeKey] = useState<typeof RANGES[number]["key"]>("yesterday");
 
   useEffect(() => {
     let cancelled = false;
@@ -67,11 +66,12 @@ export function SimpleOverviewClient({
     return () => { cancelled = true; };
   }, []);
 
-  const dateRange = useMemo(() => {
+  // Same picker, same default and same clamping as the Analytics tab — it is
+  // literally the same component, only in its dark tone.
+  const [dateRange, setDateRange] = useState<DateRange>(() => {
     const yesterday = addDays(localToday(), -1);
-    const days = RANGES.find(r => r.key === rangeKey)!.days;
-    return { from: addDays(yesterday, -days), to: yesterday };
-  }, [rangeKey]);
+    return { from: yesterday, to: yesterday };
+  });
 
   const { filteredProfileIds, profileNameMap } = useMemo(
     () => selectProfiles({
@@ -85,6 +85,19 @@ export function SimpleOverviewClient({
     () => indexTimeSeries({ snapshots, conversions, reelDailyDeltas }),
     [snapshots, conversions, reelDailyDeltas]
   );
+
+  const minDate = minDateProp || availableDates[0] || localToday();
+  const maxDate = localToday();
+
+  useEffect(() => {
+    if (availableDates.length > 0) {
+      const first = availableDates[0];
+      const last = availableDates[availableDates.length - 1];
+      if (dateRange.from > last || dateRange.to < first) {
+        setDateRange({ from: last, to: last });
+      }
+    }
+  }, [availableDates]);
 
   const { datesInRange, dateBeforeRange } = useMemo(
     () => resolveRange(availableDates, dateRange),
@@ -111,48 +124,82 @@ export function SimpleOverviewClient({
     <div className="min-h-screen bg-[#13132a] text-slate-100">
       <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8 md:py-10 space-y-5 md:space-y-7">
 
-        {/* On a phone the title and the range switch each get their own row —
-            side by side the heading wraps and shoves the buttons out of line. */}
+        {/* On a phone the title and the date filter each get their own row —
+            side by side the heading wraps and shoves the controls out of line. */}
         <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div>
             <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-white">Simple Overview</h1>
             <p className="text-xs md:text-sm text-slate-400 mt-0.5">{rangeLabel}</p>
           </div>
-          <div className="flex rounded-lg bg-[#1a1a2e] border border-[#2d2d4a] p-0.5 shrink-0 self-stretch sm:self-auto">
-            {RANGES.map(r => (
-              <button
-                key={r.key}
-                onClick={() => setRangeKey(r.key)}
-                className={cn(
-                  "flex-1 sm:flex-none px-2.5 md:px-3 py-1.5 text-[11px] md:text-xs font-medium rounded-md transition-colors",
-                  rangeKey === r.key
-                    ? "bg-[#d4a820] text-[#13132a]"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                {r.label}
-              </button>
-            ))}
+
+          {/* The Analytics tab's date filter, unchanged: step back/forward by
+              the length of the current range, with the shared picker between. */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => {
+                const from = new Date(dateRange.from + "T00:00:00");
+                const to = new Date(dateRange.to + "T00:00:00");
+                const days = Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                const newTo = addDays(dateRange.from, -1);
+                const newFrom = addDays(dateRange.from, -days);
+                if (newFrom >= minDate) setDateRange({ from: newFrom, to: newTo });
+              }}
+              className="flex items-center px-2 py-2 text-slate-400 bg-[#1a1a2e] border border-[#2d2d4a] rounded-lg hover:border-[#3d3d5f] hover:text-slate-200 transition-colors"
+              aria-label="Previous range"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <DateRangePicker
+              range={dateRange}
+              onChange={setDateRange}
+              minDate={minDate}
+              maxDate={maxDate}
+              tone="dark"
+            />
+
+            <button
+              onClick={() => {
+                const from = new Date(dateRange.from + "T00:00:00");
+                const to = new Date(dateRange.to + "T00:00:00");
+                const days = Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                const newFrom = addDays(dateRange.to, 1);
+                const newTo = addDays(dateRange.to, days);
+                if (newTo <= maxDate) setDateRange({ from: newFrom, to: newTo });
+              }}
+              className="flex items-center px-2 py-2 text-slate-400 bg-[#1a1a2e] border border-[#2d2d4a] rounded-lg hover:border-[#3d3d5f] hover:text-slate-200 transition-colors"
+              aria-label="Next range"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </header>
 
-        {/* Hero: new subscribers. No free/paid split — everything here is free. */}
+        {/* Hero: the two numbers that matter, at the same weight. No free/paid
+            split — everything here is free. */}
         <section className="rounded-2xl border border-[#2d2d4a] bg-[#1a1a2e] px-5 py-6 md:px-8 md:py-8">
-          <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
-            New Subscribers
+          <div className="grid grid-cols-2 gap-4 md:gap-10">
+            <div>
+              <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+                New Subscribers
+              </div>
+              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums", GOLD_TEXT)}>
+                {formatNumber(stats.totalNewSubsDisplay)}
+              </div>
+            </div>
+            <div className="sm:border-l sm:border-[#2d2d4a] sm:pl-6 md:pl-10">
+              <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
+                Views
+              </div>
+              <div className="mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums text-white">
+                {formatCompact(stats.deltaViews)}
+              </div>
+            </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-3 md:gap-4">
-            <span className="text-5xl md:text-7xl font-bold leading-none tabular-nums text-[#e8c347]">
-              {formatNumber(stats.totalNewSubsDisplay)}
-            </span>
-            <span className="text-sm md:text-base text-slate-400">
-              {datesInRange.length > 1 ? `over ${datesInRange.length} days` : "total"}
-            </span>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5 text-xs md:text-sm text-slate-400">
-            <span>{formatNumber(stats.deltaViews)} views</span>
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1.5 text-xs md:text-sm text-slate-400 border-t border-[#2d2d4a] pt-4">
             <span>{formatNumber(stats.totalLinkClicks)} link clicks</span>
             <span>{perModel.length} active {perModel.length === 1 ? "model" : "models"}</span>
+            {datesInRange.length > 1 && <span>{datesInRange.length} days</span>}
           </div>
         </section>
 
@@ -169,8 +216,8 @@ export function SimpleOverviewClient({
                   {m.name}
                 </span>
                 <div className="text-right shrink-0">
-                  <div className="text-xl md:text-2xl font-bold leading-tight tabular-nums text-[#e8c347]">
-                    {formatCompact(m.views)}
+                  <div className="text-xl md:text-2xl font-bold leading-tight tabular-nums">
+                    <span className={GOLD_TEXT}>{formatCompact(m.views)}</span>
                     <span className="ml-1.5 text-[11px] md:text-xs font-normal text-slate-500">views</span>
                   </div>
                   <div className="text-xs md:text-sm text-slate-400 tabular-nums mt-0.5">

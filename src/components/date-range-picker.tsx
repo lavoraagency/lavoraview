@@ -33,17 +33,60 @@ export function addDays(dateStr: string, n: number) {
   return toLocalDateStr(d);
 }
 
+/** Colour sets only — behaviour, presets and calendar logic are shared.
+ *  The dark set exists for the Simple Overview page, which sits on a navy
+ *  background where the default white picker reads as a hole in the page. */
+const TONES = {
+  light: {
+    trigger: "bg-white border-gray-200 text-gray-900 hover:border-gray-300",
+    triggerIcon: "text-gray-400",
+    panel: "bg-white border-gray-200",
+    presetRail: "border-gray-100",
+    presetActive: "bg-brand-50 text-brand-600 font-medium",
+    presetIdle: "text-gray-600 hover:bg-gray-50",
+    navBtn: "hover:bg-gray-100 text-gray-500",
+    monthLabel: "text-gray-900",
+    weekday: "text-gray-400",
+    dayOutside: "text-gray-300",
+    dayIdle: "text-gray-700 hover:bg-gray-100",
+    dayDisabled: "text-gray-200 cursor-not-allowed",
+    dayInRange: "bg-brand-50 text-brand-700",
+    daySelected: "bg-gray-900 text-white font-semibold rounded-lg",
+    hint: "text-gray-400",
+  },
+  dark: {
+    trigger: "bg-[#1a1a2e] border-[#2d2d4a] text-slate-100 hover:border-[#3d3d5f]",
+    triggerIcon: "text-slate-500",
+    panel: "bg-[#1a1a2e] border-[#2d2d4a]",
+    presetRail: "border-[#2d2d4a]",
+    presetActive: "bg-gold-gradient text-[#13132a] font-medium",
+    presetIdle: "text-slate-400 hover:bg-[#232343]",
+    navBtn: "hover:bg-[#232343] text-slate-400",
+    monthLabel: "text-slate-100",
+    weekday: "text-slate-500",
+    dayOutside: "text-slate-600",
+    dayIdle: "text-slate-300 hover:bg-[#232343]",
+    dayDisabled: "text-slate-700 cursor-not-allowed",
+    dayInRange: "bg-[#3a3418] text-[#e8c347]",
+    daySelected: "bg-gold-gradient text-[#13132a] font-semibold rounded-lg",
+    hint: "text-slate-500",
+  },
+} as const;
+
 export function DateRangePicker({
   range,
   onChange,
   minDate,
   maxDate,
+  tone = "light",
 }: {
   range: DateRange;
   onChange: (r: DateRange) => void;
   minDate: string;
   maxDate: string;
+  tone?: keyof typeof TONES;
 }) {
+  const t = TONES[tone];
   const [open, setOpen] = useState(false);
   const [selecting, setSelecting] = useState<"from" | "to" | null>(null);
   const [tempFrom, setTempFrom] = useState<string | null>(null);
@@ -214,26 +257,29 @@ export function DateRangePicker({
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium cursor-pointer hover:border-gray-300 transition-colors"
+        className={cn("flex items-center gap-2 px-4 py-2 border rounded-lg text-sm font-medium cursor-pointer transition-colors", t.trigger)}
       >
-        <Calendar className="w-4 h-4 text-gray-400" />
+        <Calendar className={cn("w-4 h-4", t.triggerIcon)} />
         {displayText}
-        <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+        <ChevronDown className={cn("w-3.5 h-3.5", t.triggerIcon)} />
       </button>
 
       {open && (
-        <div className="absolute top-full mt-1 right-0 bg-white border border-gray-200 rounded-xl shadow-xl z-50 flex">
+        <div
+          /* Presets and calendar sit side by side from sm up; on a phone the
+             pair is wider than the screen, so they stack and the presets
+             become a two-column grid instead of a cut-off rail. */
+          className={cn("absolute top-full mt-1 left-0 sm:left-auto sm:right-0 w-[min(20rem,calc(100vw-5rem))] sm:w-auto border rounded-xl shadow-xl z-50 flex flex-col sm:flex-row", t.panel)}
+        >
           {/* Presets */}
-          <div className="border-r border-gray-100 py-2 w-40">
+          <div className={cn("border-b sm:border-b-0 sm:border-r py-2 w-full sm:w-40 grid grid-cols-2 sm:block", t.presetRail)}>
             {presets.map(p => (
               <button
                 key={p.label}
                 onClick={() => applyPreset(p.from, p.to)}
                 className={cn(
-                  "block w-full text-left px-4 py-2 text-sm transition-colors",
-                  activePreset === p.label
-                    ? "bg-brand-50 text-brand-600 font-medium"
-                    : "text-gray-600 hover:bg-gray-50"
+                  "block w-full text-left px-4 py-2 text-sm transition-colors whitespace-nowrap",
+                  activePreset === p.label ? t.presetActive : t.presetIdle
                 )}
               >
                 {p.label}
@@ -242,24 +288,24 @@ export function DateRangePicker({
           </div>
 
           {/* Calendar */}
-          <div className="p-4 w-[280px]">
+          <div className="p-4 w-full sm:w-[280px]">
             {/* Header */}
             <div className="flex items-center justify-between mb-3">
-              <button onClick={prevMonth} className="p-1 hover:bg-gray-100 rounded transition-colors">
-                <ChevronLeft className="w-4 h-4 text-gray-500" />
+              <button onClick={prevMonth} className={cn("p-1 rounded transition-colors", t.navBtn)}>
+                <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-sm font-semibold text-gray-900">
+              <span className={cn("text-sm font-semibold", t.monthLabel)}>
                 {MONTH_NAMES[viewMonth.month]} {viewMonth.year}
               </span>
-              <button onClick={nextMonth} className="p-1 hover:bg-gray-100 rounded transition-colors">
-                <ChevronRight className="w-4 h-4 text-gray-500" />
+              <button onClick={nextMonth} className={cn("p-1 rounded transition-colors", t.navBtn)}>
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
             {/* Weekday headers */}
             <div className="grid grid-cols-7 mb-1">
               {WEEKDAYS.map(d => (
-                <div key={d} className="text-center text-xs font-medium text-gray-400 py-1">{d}</div>
+                <div key={d} className={cn("text-center text-xs font-medium py-1", t.weekday)}>{d}</div>
               ))}
             </div>
 
@@ -281,11 +327,11 @@ export function DateRangePicker({
                     onClick={() => handleDayClick(dateStr)}
                     className={cn(
                       "h-8 text-xs rounded transition-colors relative",
-                      !inMonth && "text-gray-300",
-                      inMonth && !disabled && !isSelected && !inRange && "text-gray-700 hover:bg-gray-100",
-                      disabled && "text-gray-200 cursor-not-allowed",
-                      inRange && !isSelected && "bg-brand-50 text-brand-700",
-                      isSelected && "bg-gray-900 text-white font-semibold rounded-lg",
+                      !inMonth && t.dayOutside,
+                      inMonth && !disabled && !isSelected && !inRange && t.dayIdle,
+                      disabled && t.dayDisabled,
+                      inRange && !isSelected && t.dayInRange,
+                      isSelected && t.daySelected,
                     )}
                   >
                     {day}
@@ -295,7 +341,7 @@ export function DateRangePicker({
             </div>
 
             {/* Selection hint */}
-            <div className="mt-3 text-xs text-gray-400 text-center">
+            <div className={cn("mt-3 text-xs text-center", t.hint)}>
               {tempFrom
                 ? "Select end date"
                 : "Select start date"}
