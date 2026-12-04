@@ -183,7 +183,7 @@ export function SimpleOverviewClient({
               <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
                 New Subscribers
               </div>
-              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums", GOLD_TEXT)}>
+              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-medium tracking-tight leading-none tabular-nums", GOLD_TEXT)}>
                 {formatNumber(stats.totalNewSubsDisplay)}
               </div>
             </div>
@@ -191,7 +191,7 @@ export function SimpleOverviewClient({
               <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
                 Views
               </div>
-              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums", GOLD_TEXT)}>
+              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-medium tracking-tight leading-none tabular-nums", GOLD_TEXT)}>
                 {formatCompact(stats.deltaViews)}
               </div>
             </div>
@@ -216,7 +216,7 @@ export function SimpleOverviewClient({
                   {m.name}
                 </span>
                 <div className="text-right shrink-0">
-                  <div className="text-xl md:text-2xl font-bold leading-tight tabular-nums">
+                  <div className="text-xl md:text-2xl font-medium tracking-tight leading-tight tabular-nums">
                     <span className={GOLD_TEXT}>{formatCompact(m.views)}</span>
                     <span className="ml-1.5 text-[11px] md:text-xs font-normal text-slate-500">views</span>
                   </div>
