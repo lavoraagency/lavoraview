@@ -10,6 +10,7 @@ export interface DashboardTab {
 
 export const DASHBOARD_TABS: DashboardTab[] = [
   { key: "analytics",        label: "Analytics",            href: "/dashboard/analytics" },
+  { key: "simple-overview",  label: "Simple Overview",      href: "/dashboard/simple-overview" },
   { key: "posts",            label: "Posts",                href: "/dashboard/posts" },
   { key: "top-reels",        label: "Top Reels",            href: "/dashboard/top-reels" },
   { key: "research",         label: "Research",             href: "/dashboard/research" },
@@ -31,7 +32,7 @@ export function pathToTabKey(pathname: string): string | null {
 }
 
 /** Tabs whose data is limited to an employee's assigned creators. */
-export const CREATOR_SCOPED_TABS = ["analytics", "posts"];
+export const CREATOR_SCOPED_TABS = ["analytics", "simple-overview", "posts"];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

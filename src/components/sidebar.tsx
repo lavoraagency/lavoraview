@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, Settings, LogOut, LayoutGrid, PieChart, ClipboardList, TrendingUp, TableProperties, History, Bot, Search, Menu, X, Link as LinkIcon } from "lucide-react";
+import { Users, Settings, LogOut, LayoutGrid, PieChart, ClipboardList, TrendingUp, TableProperties, History, Bot, Search, Menu, X, Gauge, Link as LinkIcon } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { key: "analytics", href: "/dashboard/analytics", label: "Analytics", icon: PieChart },
+  { key: "simple-overview", href: "/dashboard/simple-overview", label: "Simple Overview", icon: Gauge },
   { key: "posts", href: "/dashboard/posts", label: "Posts", icon: LayoutGrid },
   { key: "top-reels", href: "/dashboard/top-reels", label: "Top Reels", icon: TrendingUp },
   { key: "research", href: "/dashboard/research", label: "Research", icon: Search },
