@@ -191,20 +191,20 @@ export function SimpleOverviewClient({
               <div className="text-[11px] md:text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
                 Views
               </div>
-              <div className="mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums text-white">
+              <div className={cn("mt-2 text-4xl sm:text-5xl md:text-7xl font-bold leading-none tabular-nums", GOLD_TEXT)}>
                 {formatCompact(stats.deltaViews)}
               </div>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-1.5 text-xs md:text-sm text-slate-400 border-t border-[#2d2d4a] pt-4">
             <span>{formatNumber(stats.totalLinkClicks)} link clicks</span>
-            <span>{perModel.length} active {perModel.length === 1 ? "model" : "models"}</span>
+            <span>{perModel.length} active {perModel.length === 1 ? "account" : "accounts"}</span>
             {datesInRange.length > 1 && <span>{datesInRange.length} days</span>}
           </div>
         </section>
 
         <section className="space-y-2.5 md:space-y-3">
-          <h2 className="text-sm font-semibold text-slate-300 px-0.5">By model</h2>
+          <h2 className="text-sm font-semibold text-slate-300 px-0.5">By account</h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 md:gap-3">
             {perModel.map(m => (
@@ -230,13 +230,13 @@ export function SimpleOverviewClient({
 
           {perModel.length === 0 && (
             <div className="rounded-xl border border-[#2d2d4a] bg-[#1a1a2e] px-5 py-10 text-center text-sm text-slate-400">
-              {historyLoading ? "Loading…" : "No model has tracked views in this range."}
+              {historyLoading ? "Loading…" : "No account has tracked views in this range."}
             </div>
           )}
         </section>
 
         <p className="text-[11px] text-slate-500 px-0.5 pb-2">
-          Same figures as the Analytics tab — views and total subs, all models and profiles included.
+          Same figures as the Analytics tab — views and total subs, all accounts and profiles included.
           {historyLoading && " · loading full history…"}
         </p>
       </div>
