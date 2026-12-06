@@ -299,6 +299,9 @@ export function computeStats({
     && selectedTags.length === 0
     && filterPlatform === "";
   let exactTotalNewSubs: number | null = null;
+  // The same exact figures, kept per model, so a per-model roll-up can show
+  // what Analytics shows when you filter down to that single model.
+  let exactNewSubsByModel: Record<string, number> | null = null;
   if (isFullModelSelection) {
     // Only count models that have at least one profile in our tool.
     // Prevents subs from models we track in of_daily_stats but haven't
@@ -330,13 +333,16 @@ export function computeStats({
     }
 
     let sum = 0;
+    const byModel: Record<string, number> = {};
     for (const s of ofStats) {
       if (!datesInRange.includes(s.date)) continue;
       if (!targetModelIds.has(s.model_id)) continue;
       if (!modelsWithViewsPerDay[s.date]?.has(s.model_id)) continue;
       sum += s.total_new_subs || 0;
+      byModel[s.model_id] = (byModel[s.model_id] || 0) + (s.total_new_subs || 0);
     }
     exactTotalNewSubs = sum;
+    exactNewSubsByModel = byModel;
   }
 
   // The value we show as "Total New Subs" — exact when available, else the proportional estimate
@@ -348,7 +354,7 @@ export function computeStats({
     totalLinkClicks, totalNewSubs,
     totalInteractions, avgViews, viralityRatio,
     perProfile, profileCount, totalEstimatedSubs,
-    totalNewSubsDisplay, isFullModelSelection,
+    totalNewSubsDisplay, isFullModelSelection, exactNewSubsByModel,
   };
 }
 
@@ -375,6 +381,22 @@ export function perModelTotals(stats: AnalyticsStats, profiles: any[], models: a
     byModel[modelId].totalSubs += pData.estimatedTotalSubs;
     if (pData.views > 0) byModel[modelId].activeProfiles += 1;
   }
+  // Subs per model: prefer the exact of_daily_stats figure — that is the very
+  // number Analytics shows when you filter down to this one model, and it is
+  // what the headline total is built from, so the cards now add up to it.
+  //
+  // The proportional estimate above is only a fallback. It silently collapses
+  // to 0 whenever a model has no TRACKED new_subs on that day: the
+  // distribution divides by the model's tracked sum, so a zero denominator
+  // means nothing gets handed out (Autumn Rose, 05.12.2026: of_daily_stats 33,
+  // tracked 0 -> card showed 0 while the headline counted all 33).
+  const exact = stats.exactNewSubsByModel;
+  if (exact) {
+    for (const m of Object.values(byModel)) {
+      m.totalSubs = exact[m.id] ?? 0;
+    }
+  }
+
   return Object.values(byModel)
     .filter(m => m.activeProfiles > 0)
     .sort((a, b) => b.views - a.views);
